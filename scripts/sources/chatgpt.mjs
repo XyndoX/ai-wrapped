@@ -1,6 +1,5 @@
 // ChatGPT data export: AI_WRAPPED_CHATGPT=<export .zip or unzipped folder with conversations.json>.
 // Returns null when the variable is unset. Messages only (the export has no token counts).
-// Limit: newer exports may shard into conversations-000.json etc.; only conversations.json is read.
 import { loadChatExport } from '../chat-export.mjs';
 import { newAgg, newMinuteMap, tick, countPrompt, scoreReply, dayKey, categorize } from '../common.mjs';
 

@@ -50,10 +50,13 @@ function readZip(file) {
 
 function findFile(dir, base, depth = 3) {
   let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
-  for (const e of ents) if (e.isFile() && e.name === base) return path.join(dir, e.name);
+  for (const e of ents) if (e.isFile() && (base instanceof RegExp ? base.test(e.name) : e.name === base)) return path.join(dir, e.name);
   if (depth > 0) for (const e of ents) if (e.isDirectory()) { const f = findFile(path.join(dir, e.name), base, depth - 1); if (f) return f; }
   return null;
 }
+
+// Newer exports may split chats into conversations-000.json, conversations-001.json, ...; all parts are read.
+const CONV = /^conversations(-\d+)?\.json$/;
 
 // Returns { conversations: [...], projects: [...] | null } from a zip, folder, or json path.
 export function loadChatExport(input) {
@@ -62,18 +65,19 @@ export function loadChatExport(input) {
   const parse = (b, what) => { try { return JSON.parse(b.toString('utf8')); } catch (e) { throw new Error(`${what} isn't valid JSON (${e.message})`); } };
   const st = fs.statSync(p);
   if (st.isDirectory()) {
-    const c = findFile(p, 'conversations.json');
+    const c = findFile(p, CONV);
     if (!c) throw new Error(`no conversations.json inside ${p}`);
-    const pj = findFile(path.dirname(c), 'projects.json', 0);
-    return { conversations: parse(fs.readFileSync(c), 'conversations.json'), projects: pj ? parse(fs.readFileSync(pj), 'projects.json') : null };
+    const d = path.dirname(c), pj = findFile(d, 'projects.json', 0);
+    const shards = fs.readdirSync(d).filter(n => CONV.test(n)).sort();
+    return { conversations: shards.flatMap(n => parse(fs.readFileSync(path.join(d, n)), n)), projects: pj ? parse(fs.readFileSync(pj), 'projects.json') : null };
   }
   const head = Buffer.alloc(2); { const fd = fs.openSync(p, 'r'); fs.readSync(fd, head, 0, 2, 0); fs.closeSync(fd); }
   if (/\.zip$/i.test(p) || head.toString('latin1') === 'PK') {
     const z = readZip(p);
-    const cn = z.names.find(n => /(^|\/)conversations\.json$/.test(n));
-    if (!cn) throw new Error('this zip has no conversations.json. Is it the claude.ai data export?');
+    const cns = z.names.filter(n => CONV.test(n.split('/').pop())).sort();
+    if (!cns.length) throw new Error('this zip has no conversations.json. Is it a claude.ai or ChatGPT data export?');
     const pn = z.names.find(n => /(^|\/)projects\.json$/.test(n));
-    return { conversations: parse(z.read(cn), 'conversations.json'), projects: pn ? parse(z.read(pn), 'projects.json') : null };
+    return { conversations: cns.flatMap(n => parse(z.read(n), n)), projects: pn ? parse(z.read(pn), 'projects.json') : null };
   }
   const pj = path.join(path.dirname(p), 'projects.json');
   return { conversations: parse(fs.readFileSync(p), path.basename(p)), projects: fs.existsSync(pj) ? parse(fs.readFileSync(pj), 'projects.json') : null };
