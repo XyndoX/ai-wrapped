@@ -1,0 +1,137 @@
+[
+ {
+  "title": "Fix my bug",
+  "create_time": 1772528400,
+  "update_time": 1772528700,
+  "mapping": {
+   "a": {
+    "message": null
+   },
+   "b": {
+    "message": {
+     "id": "b",
+     "author": {
+      "role": "system"
+     },
+     "create_time": 1772528400,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       ""
+      ]
+     },
+     "metadata": {}
+    }
+   },
+   "c": {
+    "message": {
+     "id": "c",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1772528400,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Please fix this error in my React app"
+      ]
+     },
+     "metadata": {}
+    }
+   },
+   "d": {
+    "message": {
+     "id": "d",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1772528460,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Sure, thanks for the details. Try this fix."
+      ]
+     },
+     "metadata": {
+      "model_slug": "gpt-4o"
+     }
+    }
+   },
+   "e": {
+    "message": {
+     "id": "e",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1772528580,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Still not working!"
+      ]
+     },
+     "metadata": {}
+    }
+   },
+   "f": {
+    "message": {
+     "id": "f",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1772528640,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Here is another approach."
+      ]
+     },
+     "metadata": {
+      "model_slug": "gpt-4o"
+     }
+    }
+   }
+  }
+ },
+ {
+  "title": "Recipe",
+  "create_time": 1781116200,
+  "update_time": 1781116260,
+  "mapping": {
+   "a": {
+    "message": {
+     "id": "a",
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1781116200,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "What is a good pasta recipe?"
+      ]
+     },
+     "metadata": {}
+    }
+   },
+   "b": {
+    "message": {
+     "id": "b",
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1781116260,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "Try aglio e olio."
+      ]
+     },
+     "metadata": {
+      "model_slug": "gpt-5"
+     }
+    }
+   }
+  }
+ }
+]

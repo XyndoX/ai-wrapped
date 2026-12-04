@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+*.log
+
+# personal readers that stay on this machine
+scripts/sources.local/
