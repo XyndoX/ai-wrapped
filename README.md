@@ -21,11 +21,14 @@ Everything runs locally. Nothing is uploaded.
 | Gemini / Antigravity CLI | `~/.gemini/antigravity-cli/conversations` | |
 | Hermes | `~/.hermes/state.db` | |
 | opencode | `~/.local/share/opencode/opencode.db` | |
+| Cursor | `Cursor/User/globalStorage/state.vscdb`, `~/.cursor/ai-tracking` | chat/agent history plus Tab-completion counts |
+| GitHub Copilot CLI | `~/.copilot/session-state/*/events.jsonl` | |
+| VS Code Copilot Chat | `Code/User/workspaceStorage/*/chatSessions` | also VS Code Insiders, VSCodium, Windsurf |
 | LM Studio | `~/.lmstudio/server-logs` | local server requests |
 | claude.ai | your data export zip | `--chat <zip>` |
 | ChatGPT | your data export zip | `AI_WRAPPED_CHATGPT=<zip>` |
 
-Tools you don't have are skipped. Databases are copied to a temp folder before reading, and login or token files are never opened.
+Tools you don't have are skipped. AI tools it finds but can't read yet (Aider, Goose, Kiro, Cline, ...) are listed at the end of the scan. Databases are copied to a temp folder before reading, and login or token files are never opened.
 
 ## Install
 

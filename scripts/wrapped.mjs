@@ -57,6 +57,12 @@ for (const f of readerFiles) {
   sources.push(r);
   log(`  ${r.label}: ${r.agg.sessions.length.toLocaleString()} sessions, ${r.agg.prompts.toLocaleString()} prompts (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 }
+// Tools found on this computer that no reader covers yet: say so, so a Wrapped is never silently incomplete.
+// shortcut: checks folder names only (macOS + Linux spots); add a row when someone writes a reader request.
+const APPDIR = process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support') : process.env.APPDATA || path.join(os.homedir(), '.config');
+const KNOWN = [['Windsurf / Codeium', '.codeium/windsurf'], ['Aider', '.aider'], ['Goose', '.local/share/goose'], ['Amp', '.local/share/amp'], ['Kiro', '.kiro'], ['Qwen Code', '.qwen'], ['Crush', '.local/share/crush'], ['Factory Droid', '.factory'], ['Ollama (no prompt log)', '.ollama/history'], ['Jan', path.join(APPDIR, 'Jan')], ['Msty', path.join(APPDIR, 'Msty')], ['ChatGPT desktop (use your data export)', path.join(APPDIR, 'com.openai.chat')], ['Cline', path.join(APPDIR, 'Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev')], ['Roo Code', path.join(APPDIR, 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline')]];
+const unread = KNOWN.filter(([, p]) => fs.existsSync(path.resolve(os.homedir(), p))).map(([n]) => n);
+if (unread.length) log(`  Also found, but no reader yet: ${unread.join(', ')} (see scripts/sources/README.md to add one)`);
 const totalFiles = sources.reduce((a, r) => a + (r.coverage.files || 0), 0);
 const noHistory = () => { log(`\nNo AI tool history from ${YEAR} was found on this computer.`); process.exit(2); };
 if (!sources.length && !CHAT) noHistory();
