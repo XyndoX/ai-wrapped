@@ -1,5 +1,6 @@
 // LM Studio: ~/.lmstudio/server-logs/YYYY-MM/*.log (local API server log). Saved chats (~/.lmstudio/conversations) are read too, but are usually empty.
-// Request bodies in the logs are never read; we only count "Running chat completion" lines and llama.cpp token timings.
+// Request bodies in the logs are never read; we only count "Running chat completion" lines and llama.cpp token timings
+// (or, for engines that log no timings such as MLX, the token counts printed with each reply).
 import fs from 'node:fs';
 import path from 'node:path';
 import { GAP_CAP_MS, newAgg, newMinuteMap, tick, inc, dayKey } from '../common.mjs';
@@ -15,6 +16,7 @@ export async function read({ year, home }) {
   const A = newAgg(), map = newMinuteMap();
   const day = ms => (A.days[dayKey(new Date(ms))] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 });
   let logs = 0;
+  const usage = {}; // model -> { input, output } from reply logs
   for (const mdir of fs.readdirSync(root)) {
     if (!mdir.startsWith(year + '-')) continue;
     for (const f of fs.readdirSync(path.join(root, mdir)).filter(n => n.endsWith('.log'))) {
@@ -32,6 +34,8 @@ export async function read({ year, home }) {
           continue;
         }
         const m = A.models[model]; if (!m) continue;
+        const us = /^\s+"(prompt|completion)_tokens":\s*(\d+)/.exec(line);
+        if (us) (usage[model] ||= { input: 0, output: 0 })[us[1] === 'prompt' ? 'input' : 'output'] += +us[2];
         const pe = /prompt eval time =.*?\/\s+(\d+) tokens/.exec(line), ev = /\|\s+eval time =.*?\/\s+(\d+) tokens/.exec(line);
         if (pe) { m.input += +pe[1]; day(ms).tokens += +pe[1]; }
         if (ev) { m.output += +ev[1]; day(ms).tokens += +ev[1]; }
@@ -41,6 +45,7 @@ export async function read({ year, home }) {
       A.sessions.push({ project: null, start, activeMin: Math.round(active / 60000), prompts: 0, cat: 'Everything else', entry: id });
     }
   }
+  for (const [k, u] of Object.entries(usage)) if (!A.models[k].input && !A.models[k].output) Object.assign(A.models[k], u);
   A.files = logs;
   const days = Object.keys(A.days).sort();
   if (!days.length) return null;

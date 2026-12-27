@@ -73,9 +73,10 @@ export async function read({ year, home }) {
             const key = m.id || o.uuid;
             if (seen.has(key)) continue;
             seen.add(key);
-            const u = m.usage || {}, mm = (A.models[m.model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+            const u = m.usage || {}, mm = (A.models[m.model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 });
             mm.msgs++; mm.input += u.input_tokens || 0; mm.output += u.output_tokens || 0;
             mm.cacheRead += u.cache_read_input_tokens || 0; mm.cacheWrite += u.cache_creation_input_tokens || 0;
+            mm.cacheWrite1h += u.cache_creation?.ephemeral_1h_input_tokens || 0;
             const tok = (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
             (A.days[dayKey(new Date(ms))] ||= { prompts: 0, msgs: 0, minutes: 0, tokens: 0, sessions: 0 }).tokens += tok;
             if (sub) continue;

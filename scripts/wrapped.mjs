@@ -109,11 +109,13 @@ function prettyModel(id) {
   m = s.match(/^(\d+)(?:-(\d))?-(opus|sonnet|haiku)/);
   if (m) return { family: m[3], ver: Number(m[1] + '.' + (m[2] || 0)), name: `${cap(m[3])} ${m[1]}${m[2] ? '.' + m[2] : ''}` };
   const bare = s.split('/').pop(); // provider/model -> model
-  if (/^(gpt|o\d|codex)/i.test(bare)) return { family: 'gpt', ver: 0, name: bare.replace(/^gpt-/i, 'GPT-') };
-  if (/gemini/i.test(bare)) return { family: 'gemini', ver: 0, name: bare.replace(/^gemini-/i, 'Gemini ') };
+  const words = t => t.replace(/-([a-z]+)/g, (_, w) => ' ' + cap(w)); // GPT-6.2-sol -> GPT-6.2 Sol
+  if (/^(gpt|o\d|codex)/i.test(bare)) return { family: 'gpt', ver: 0, name: words(bare.replace(/^gpt-/i, 'GPT-')) };
+  if (/gemini/i.test(bare)) return { family: 'gemini', ver: 0, name: words(bare.replace(/^gemini-/i, 'Gemini ')) };
   return { family: 'other', ver: 0, name: bare };
 }
-// USD per million tokens: [input, output, cache read]. Cache writes are billed at 1.25x input.
+// USD per million tokens: [input, output, cache read]. Cache writes are billed at 1.25x input, 1-hour ones at 2x.
+// shortcut: snapshots and /stats totals don't say which writes were 1-hour, so those months price at 1.25x (a minimum).
 function price(family, v) {
   switch (family) {
     case 'fable': case 'mythos': return v >= 5.2 ? [8, 40, 0.2] : v >= 5.1 ? [10, 50, 0.25] : [10, 50, 1];
@@ -129,7 +131,7 @@ function priceModels(models) {
   for (const [id, m] of Object.entries(models || {})) {
     const pm = prettyModel(id), p = price(pm.family, pm.ver);
     const tok = m.input + m.output + m.cacheRead + m.cacheWrite;
-    const cost = p ? (m.input * p[0] + m.output * p[1] + m.cacheRead * p[2] + m.cacheWrite * p[0] * 1.25) / 1e6 : 0;
+    const cost = p ? (m.input * p[0] + m.output * p[1] + m.cacheRead * p[2] + m.cacheWrite * p[0] * 1.25 + (m.cacheWrite1h || 0) * p[0] * 0.75) / 1e6 : 0;
     if (!p) unpriced += tok;
     usd += cost; tIn += m.input; tOut += m.output; tCR += m.cacheRead; tCW += m.cacheWrite;
     const r = (rows[pm.name] ||= { name: pm.name, family: pm.family, msgs: 0, tokens: 0, output: 0, usd: 0, priced: !!p });
@@ -142,7 +144,8 @@ let { usd } = priced;
 const tokIn = priced.tIn, tokOut = priced.tOut, tokCR = priced.tCR, tokCW = priced.tCW;
 // Share by tokens: months rebuilt from /stats totals have tokens but no message counts.
 const totalTok = Object.values(priced.rows).reduce((a, r) => a + r.tokens, 0) || 1;
-const models = Object.values(priced.rows).sort((a, b) => b.tokens - a.tokens)
+const models = Object.values(priced.rows).filter(r => r.tokens > 0 && r.name !== 'not-a-model') // a placeholder id from test runs
+  .sort((a, b) => b.tokens - a.tokens)
   .map(r => ({ ...r, share: r.tokens / totalTok, usd: Math.round(r.usd) }));
 
 // ---------- days, streaks, time ----------
@@ -279,7 +282,7 @@ const data = {
   version: 1, year: YEAR, name, generatedAt: new Date().toISOString(),
   coverage: { firstDay, lastDay: activeDayKeys.at(-1) || null, codeFirstDay, partial: coverageGap > 20, fromHistoryDays: extraDays, files: totalFiles, chat: !!chat },
   totals: {
-    sessions: sessionsMain.length + (A.extraSessions || 0), prompts: A.prompts || 0, replies: A.assistantTurns || 0,
+    sessions: sessionsMain.length + (A.extraSessions || 0), prompts: A.prompts || 0, sdkPrompts: A.entrypoints?.['sdk-cli'] || 0, replies: A.assistantTurns || 0,
     activeHours: Math.round(wallMinutes / 60), minutes: Math.round(wallMinutes), claudeHours: Math.round(activeMinutes / 60), activeDays: activeDayKeys.length, longestStreak: longest, streakEnd: longestEnd,
     tokens: tokIn + tokOut + tokCR + tokCW, input: tokIn, output: tokOut, cacheRead: tokCR, cacheWrite: tokCW,
     claudeWords: A.claudeWords || 0, promptWords: A.promptWords || 0, linesWritten: A.linesWritten || 0,
@@ -300,7 +303,7 @@ const data = {
     };
   }).sort((a, b) => b.hours - a.hours || b.prompts - a.prompts),
   value: { usd: Math.round(usd), perActiveDay: Math.round(perDay * 100) / 100, topPct, benchmark: 'Anthropic: about $13 per developer per active day, under $30 for 90% of users' },
-  models: models.slice(0, 6),
+  models,
   projects: projects.slice(0, 5).map(p => ({ name: p.name, hours: Math.round(p.minutes / 6) / 10, sessions: p.sessions, prompts: p.prompts })),
   skills: top(A.skills, 5), slash: top(A.slash, 5), tools: top(A.tools, 8),
   mcp: top(Object.fromEntries(Object.entries(A.mcp || {}).filter(([k]) => !/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(k))), 5), agentTypes: top(A.agentTypes, 5),

@@ -87,7 +87,7 @@ export async function snapshot({ home, since = null, now = Date.now() }) {
       const { A, map } = await scanTranscripts(projects, y, from, to, true);
       for (const s of A.sessions) delete s.cwd;
       const file = from === wk ? name : `${dayKey(new Date(from))}.json.gz`;
-      fs.writeFileSync(path.join(dir, file), zlib.gzipSync(JSON.stringify({ v: 1, year: y, from, to, agg: A, minutes: toRanges(map) })));
+      fs.writeFileSync(path.join(dir, file), zlib.gzipSync(JSON.stringify({ v: 2, year: y, from, to, agg: A, minutes: toRanges(map) })));
       written.push(file);
     }
   }
@@ -96,7 +96,8 @@ export async function snapshot({ home, since = null, now = Date.now() }) {
 
 export async function read({ year, home }) {
   const dir = process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
-  const weeks = loadLedger(home, year);
+  // v1 snapshots lack advisor calls and 1-hour cache writes: read those weeks live while their transcripts are still complete.
+  const weeks = loadLedger(home, year).filter(w => w.v >= 2 || w.from < addDays(Date.now(), -28));
   // Live scan everything the snapshots don't cover (before the first, any missed week, after the last).
   const { A, map, files } = await scanTranscripts(path.join(dir, 'projects'), year, 0, Infinity, false, weeks.map(w => [w.from, w.to]));
   for (const w of weeks) {

@@ -165,13 +165,22 @@ function handleLine(line, S, isSub, touch) {
     if (first) {
       seenMsgIds.add(id);
       const u = m.usage || {};
-      const mm = (A.models[model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+      const mm = (A.models[model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 });
       mm.msgs++;
       mm.input += u.input_tokens || 0;
       mm.output += u.output_tokens || 0;
       mm.cacheRead += u.cache_read_input_tokens || 0;
       mm.cacheWrite += u.cache_creation_input_tokens || 0;
-      const tok = (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+      mm.cacheWrite1h += u.cache_creation?.ephemeral_1h_input_tokens || 0; // part of cacheWrite, billed higher
+      let tok = (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+      // Advisor calls run on their own model and are not part of the usage totals above.
+      for (const it of u.iterations || []) if (it.type === 'advisor_message' && it.model) {
+        const am = (A.models[it.model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 });
+        am.msgs++; am.input += it.input_tokens || 0; am.output += it.output_tokens || 0;
+        am.cacheRead += it.cache_read_input_tokens || 0; am.cacheWrite += it.cache_creation_input_tokens || 0;
+        am.cacheWrite1h += it.cache_creation?.ephemeral_1h_input_tokens || 0;
+        tok += (it.input_tokens || 0) + (it.output_tokens || 0) + (it.cache_read_input_tokens || 0) + (it.cache_creation_input_tokens || 0);
+      }
       S.tokens += tok;
       day(dk).tokens += tok;
       A.webSearches += u.server_tool_use?.web_search_requests || 0;

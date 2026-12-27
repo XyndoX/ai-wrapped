@@ -78,6 +78,7 @@ body{display:grid;place-items:center;transition:background .8s ease}
 .barrow .lab{font-weight:700;font-size:4.2cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .barrow .track{height:7cqw;border-radius:2cqw;position:relative}
 .barrow .fill{display:block;height:100%;border-radius:2cqw;width:0;transition:width 1.3s cubic-bezier(.2,.9,.2,1)}
+.allm>div{display:flex;justify-content:space-between;gap:3cqw}.allm span{font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.allm b{font-family:var(--mono);font-size:.88em;font-variant-numeric:tabular-nums}
 /* terminal */
 .term{border-radius:4cqw;overflow:hidden;background:#0b0a09;color:#EDE8DC;box-shadow:0 3cqw 0 rgba(0,0,0,.25)}
 .term .top{display:flex;gap:1.6cqw;padding:3cqw;background:#24201c}
@@ -416,6 +417,7 @@ add({ id: 'hours', theme: 'pink', dur: 8000, energy: 3, cue: 'impact', html: () 
       <div class="kicker a" style="--d:.1s">The conversation</div>
       <div class="h1 a mt1" style="--d:.2s">You sent <span data-count="${T.prompts}">0</span> prompts.</div>
       <div class="h2 a mt2" style="--d:1.2s">Your AIs wrote back ${short(T.claudeWords)} words.</div>
+      ${T.sdkPrompts ? `<div class="small a mt1" style="--d:1.6s">${fmt(T.sdkPrompts)} of the prompts came in through scripts, agents and other apps.</div>` : ''}
       <div class="spacer"></div>
       <div class="books">${Array.from({ length: nBooks }, (_, i) => `<i style="height:${(nBooks > 18 ? 12 : 18) + (i*37)%(nBooks > 18 ? 8 : 14)}cqw;background:${bookColors[i % bookColors.length]};--d:${(1.8 + i*0.06).toFixed(2)}s"></i>`).join('')}</div>
       <div class="h3 a mt2" style="--d:2.4s">${novels >= 1 ? `That's about ${fmt(Math.round(novels))} novel${Math.round(novels) === 1 ? '' : 's'} worth of words.` : `That's ${fmt(T.claudeWords)} words, written just for you.`}</div>
@@ -441,6 +443,19 @@ if (topModel) {
       <div class="spacer"></div>
       ${others.length ? `<div class="kicker a" style="--d:1.4s">The rest of your lineup</div>
       <div class="rank mt1">${others.map((m, i) => `<div class="barrow a" style="--d:${1.5 + i*.15}s"><span class="lab">${i+2}. ${esc(m.name)}</span><span class="track" style="background:rgba(22,20,18,.1)"><span class="fill" data-w="${Math.max(4, m.share / maxShare * 100)}" style="background:#161412"></span></span><span class="val">${pct(m.share)}</span></div>`).join('')}</div>` : ''}
+    </div>` });
+}
+
+// 9b. Every model
+if ((D.models || []).length > 5) {
+  const rowH = Math.min(6, 112 / D.models.length); // cqw: the whole list has to fit one slide
+  add({ id: 'allmodels', theme: 'cream', dur: 14000, energy: 3, html: () => `
+    <div class="content">
+      <div class="kicker a" style="--d:.1s">The full lineup</div>
+      <div class="h2 a mt1" style="--d:.2s">${D.models.length} models worked for you.</div>
+      <div class="allm mt2" style="font-size:${Math.min(4.2, rowH * .78).toFixed(2)}cqw;line-height:${rowH.toFixed(2)}cqw">${D.models.map((m, i) => `<div class="a" style="--d:${(.5 + i * .05).toFixed(2)}s"><span>${esc(m.name)}</span><b>${short(m.tokens)}</b></div>`).join('')}</div>
+      <div class="spacer"></div>
+      <div class="foot a" style="--d:2.2s">Tokens per model, cache included. Months whose logs were deleted can be missing here.</div>
     </div>` });
 }
 
