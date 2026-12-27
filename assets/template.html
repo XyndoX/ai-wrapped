@@ -636,7 +636,7 @@ if (D.biggestDay) {
     { v: r.pushback, l: 'times you told your AI it was wrong', q: 'Keeping it honest.' },
     { v: r.wow, l: 'times your AI got a "wow" or "perfect"', q: 'Those were good days.' },
     { v: r.swears, l: 'times you swore at your AI', q: 'It happens to the best of us.' },
-    { v: T.commits, l: 'commits your agents helped you ship', q: 'Out the door.' },
+    { v: D.shipped?.commits || T.commits, l: D.shipped ? 'commits you shipped' : 'commits your agents helped you ship', q: 'Out the door.' },
     { v: T.subagents, l: 'subagents you put to work', q: 'Your own little team.' },
     { v: T.linesWritten, l: 'lines of code and text your agents wrote', q: 'Line by line.' },
     { v: r.allCaps, l: 'prompts typed in ALL CAPS', q: 'WE HEARD YOU.' },
@@ -808,22 +808,26 @@ const Card = (() => {
         const ns = fit(k.n, w, 27, 18, 700); text(ell(k.n, w), X + w / 2, base + 44, '#B5AEA2', ns, 700, 'center'); });
     }
 
-    // right: four rows of tiles
-    const RX = 976, RW = 920, G = 16, RH = (H - G * 3) / 4, R = D.records || {};
+    if (D.value?.topPct != null) { text(`Top ${D.value.topPct}%`, LX + LW - PAD, TOP + 232, '#C8F43A', 68, 800, 'right'); text('of Claude Code users', LX + LW - PAD, TOP + 276, '#B5AEA2', 28, 700, 'right'); }
+
+    // right: five rows of tiles
+    const RX = 976, RW = 920, G = 16, RH = (H - G * 4) / 5, R = D.records || {}, SH = D.shipped || { commits: T.commits, lines: T.linesWritten };
     const tile = (X, row, w, bg, fg, value, label, room = w - 72) => { const Y = TOP + row * (RH + G); box(X, Y, w, RH, bg);
-      const s = fit(value, room, 128, 60); text(value, X + 34, Y + 128, fg, s, 800); const ls = fit(label, room, 36, 22, 700); x.globalAlpha = .8; text(label, X + 36, Y + 186, fg, ls); x.globalAlpha = 1; return Y; };
+      const s = fit(value, room, 108, 60); text(value, X + 32, Y + 102, fg, s, 800); const ls = fit(label, room, 32, 22, 700); x.globalAlpha = .85; text(label, X + 34, Y + 148, fg, ls); x.globalAlpha = 1; return Y; };
     const half = (RW - G) / 2;
     tile(RX, 0, half, '#6C4BFF', '#FFF8EE', fmt(R.dayAiHours), 'AI hours in one day');
     tile(RX + half + G, 0, half, '#FF7AB8', '#161412', fmt(all.length), all.length === 1 ? 'model' : 'models');
     const hrs = D.clock?.hours || [], hy = tile(RX, 1, RW, '#C8F43A', '#161412', D.clock?.peakLabel || '', 'my busiest hour', 330);
-    { const mx = Math.max(1, ...hrs), X0 = RX + 390, bw = 14, st = (RW - 390 - 36 - bw) / 23; hrs.forEach((v, i) => { const h = Math.max(8, v / mx * 152); box(X0 + i * st, hy + 188 - h, bw, h, i === D.clock.peakHour ? '#6C4BFF' : '#161412', 6); }); }
-    tile(RX, 2, half, '#E2653A', '#161412', fmt(T.prompts), 'prompts');
-    tile(RX + half + G, 2, half, '#0F3B2D', '#A3F0C4', fmt(R.sessionPrompts), 'prompts in one session');
-    const ay = tile(RX, 3, RW, '#FFF8EE', '#161412', fmt(T.activeDays), 'active days', 270);
+    { const mx = Math.max(1, ...hrs), X0 = RX + 390, bw = 14, st = (RW - 390 - 36 - bw) / 23; hrs.forEach((v, i) => { const h = Math.max(8, v / mx * 118); box(X0 + i * st, hy + 148 - h, bw, h, i === D.clock.peakHour ? '#6C4BFF' : '#161412', 6); }); }
+    tile(RX, 2, half, '#FFC53D', '#161412', fmt(SH.commits), 'commits shipped');
+    tile(RX + half + G, 2, half, '#55C6F5', '#161412', short(SH.lines), 'lines of code');
+    tile(RX, 3, half, '#E2653A', '#161412', fmt(T.prompts), 'prompts');
+    tile(RX + half + G, 3, half, '#0F3B2D', '#A3F0C4', fmt(R.sessionPrompts), 'prompts in one session');
+    const ay = tile(RX, 4, RW, '#FFF8EE', '#161412', fmt(T.activeDays), 'active days', 270);
     { const heat = D.heat || {}, mx = Math.max(1, ...Object.values(heat)), d = new Date(YEAR, 0, 1), off = (d.getDay() + 6) % 7, X0 = RX + 330, st = (RW - 330 - 36) / 54;
       const ramp = ['#FBD3A8', '#F5A15F', '#E2653A', '#8A2C10'];
       for (let i = 0; d.getFullYear() === YEAR; i++, d.setDate(d.getDate() + 1)) { const k = `${YEAR}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, v = heat[k] || 0, n = i + off;
-        box(X0 + Math.floor(n / 7) * st, ay + 37 + (n % 7) * 22, st - 2.4, 19, v ? ramp[Math.min(3, Math.floor(Math.sqrt(v / mx) * 4))] : '#E9E1D3', 3); } }
+        box(X0 + Math.floor(n / 7) * st, ay + 28 + (n % 7) * 17.4, st - 2.4, 15, v ? ramp[Math.min(3, Math.floor(Math.sqrt(v / mx) * 4))] : '#E9E1D3', 3); } }
     return c;
   }
   function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }

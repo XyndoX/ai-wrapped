@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { newAgg, newMinuteMap, mergeAgg, dayKey } from './common.mjs';
 import { execSync, spawn } from 'node:child_process';
 import { scanChatExport } from './chat-export.mjs';
+import { shipped } from './git.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = path.resolve(HERE, '..');
@@ -42,6 +43,7 @@ const A = newAgg();
 const wall = newMinuteMap();
 const sources = [];
 log(`AI Wrapped ${YEAR}: reading your AI tools`);
+const gitP = shipped({ year: YEAR, claudeDir: CLAUDE_DIR }).catch(() => null); // runs while the readers work
 // sources.local/ is gitignored: readers for tools only you have.
 const readerFiles = ['sources', 'sources.local'].flatMap(d => { try { return fs.readdirSync(path.join(HERE, d)).filter(f => f.endsWith('.mjs')).sort().map(f => path.join(HERE, d, f)); } catch { return []; } });
 for (const f of readerFiles) {
@@ -311,6 +313,7 @@ const data = {
   clock: { hours: A.hours, peakHour, peakLabel: fmtHour(peakHour), label: clockLabel }, weekdays: A.weekdays,
   heat,
   biggestDay: biggest ? { date: biggest, prompts: A.days[biggest].prompts, hours: Math.round((wallByDay[biggest] || 0) / 6) / 10, claudeHours: Math.round(A.days[biggest].minutes / 6) / 10, sessions: A.days[biggest].sessions } : null,
+  shipped: await gitP, // { commits, lines, repos } from git, or null
   records: { // busiest day by AI time (parallel sessions add up) and the session with the most prompts
     dayAiHours: Math.round(Math.max(0, ...activeDayKeys.map(k => A.days[k].minutes || 0)) / 60),
     sessionPrompts: sessionsMain.reduce((m, s) => Math.max(m, s.prompts), 0),

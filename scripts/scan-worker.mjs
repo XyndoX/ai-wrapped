@@ -159,10 +159,11 @@ function handleLine(line, S, isSub, touch) {
   if (o.type === 'assistant') {
     const m = o.message || {};
     const model = m.model;
-    if (!model || model === '<synthetic>') return;
+    // isVirtual: tool calls made from inside the REPL tool. No tokens of their own, but real edits and commands.
+    if (!model || (model === '<synthetic>' && !o.isVirtual)) return;
     const id = m.id || o.uuid;
     const first = !seenMsgIds.has(id);
-    if (first) {
+    if (first && !o.isVirtual) {
       seenMsgIds.add(id);
       const u = m.usage || {};
       const mm = (A.models[model] ||= { msgs: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 });
