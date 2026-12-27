@@ -311,6 +311,10 @@ const data = {
   clock: { hours: A.hours, peakHour, peakLabel: fmtHour(peakHour), label: clockLabel }, weekdays: A.weekdays,
   heat,
   biggestDay: biggest ? { date: biggest, prompts: A.days[biggest].prompts, hours: Math.round((wallByDay[biggest] || 0) / 6) / 10, claudeHours: Math.round(A.days[biggest].minutes / 6) / 10, sessions: A.days[biggest].sessions } : null,
+  records: { // busiest day by AI time (parallel sessions add up) and the session with the most prompts
+    dayAiHours: Math.round(Math.max(0, ...activeDayKeys.map(k => A.days[k].minutes || 0)) / 60),
+    sessionPrompts: sessionsMain.reduce((m, s) => Math.max(m, s.prompts), 0),
+  },
   longestSession: longestSession ? { project: longestSession.project, minutes: longestSession.activeMin, date: dayKey(new Date(longestSession.start)), prompts: longestSession.prompts } : null,
   receipts: {
     absolutelyRight: A.absolutelyRight || 0, greatQuestion: A.greatQuestion || 0, please: A.please || 0, thanks: A.thanks || 0,

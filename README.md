@@ -1,6 +1,6 @@
 # AI Wrapped
 
-Your year with AI, told like Spotify Wrapped. One command reads the history your AI tools already keep on your computer and turns it into a story: your hours, your AI lineup, top model, most-used skills, your biggest day, the receipts, and your AI personality, with music and a share card at the end.
+Your year with AI, told like Spotify Wrapped. One command reads the history your AI tools already keep on your computer and turns it into a story: your hours, your AI lineup, top model, most-used skills, your biggest day, the receipts, and your AI personality, with music and a share card at the end (tall for stories, or a wide 16:9 version).
 
 Everything runs locally. Nothing is uploaded.
 

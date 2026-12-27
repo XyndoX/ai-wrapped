@@ -110,15 +110,17 @@ export async function read({ year, home }) {
   // history.jsonl: prompts on days without transcripts, and a lower bound on hours from the gaps between
   // consecutive prompts in the same project (capped at 10 min, so long Claude runs count as 10 min).
   let backPrompts = 0, backMinutes = 0;
+  const typed = { n: 0, hours: new Array(24).fill(0), weekdays: new Array(7).fill(0) };
   try {
     const byProject = {};
     for (const l of fs.readFileSync(path.join(dir, 'history.jsonl'), 'utf8').split('\n')) {
       if (!l) continue;
       let o; try { o = JSON.parse(l); } catch { continue; }
       const d = new Date(o.timestamp);
-      if (d.getFullYear() !== year || transcriptDays.has(dayKey(d))) continue;
       const t = String(o.display || '').trim();
-      if (!t) continue;
+      if (d.getFullYear() !== year || !t) continue;
+      typed.n++; typed.hours[d.getHours()]++; typed.weekdays[d.getDay()]++;
+      if (transcriptDays.has(dayKey(d))) continue;
       countPrompt(A, d.getTime(), t, o.project ? path.basename(o.project) : null); backPrompts++;
       (byProject[o.project || '?'] ||= []).push(d.getTime());
     }
@@ -133,6 +135,9 @@ export async function read({ year, home }) {
     }
     if (backMinutes) estimated.push('activeHours');
   } catch {}
+
+  // The clock is about the person: history.jsonl holds typed prompts only, transcripts also hold scripted (sdk-cli) ones.
+  if (typed.n > (A.prompts - (A.entrypoints['sdk-cli'] || 0)) / 2) { A.hours = typed.hours; A.weekdays = typed.weekdays; }
 
   // stats-cache.json: sessions per day, and per-model tokens up to lastComputedDate for the months whose transcripts are gone.
   let backTokens = 0, cacheThrough = null;
